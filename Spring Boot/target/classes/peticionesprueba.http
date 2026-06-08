@@ -1,0 +1,12 @@
+### Crear un nuevo usuario en CycleFit
+POST http://localhost:8080/api/usuarios/registrar
+Content-Type: application/json
+
+{
+  "nombre": "Maria",
+  "apellidos": "González",
+  "email": "maria.gonz@example.com",
+  "password": "passwordSeguro123",
+  "duracionCiclo": 28,
+  "fechaUltimoPeriodo": "2026-04-28"
+}

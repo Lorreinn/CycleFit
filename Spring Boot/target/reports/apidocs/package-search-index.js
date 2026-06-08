@@ -1,0 +1,1 @@
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html"},{"l":"com.example.API"},{"l":"com.example.API.Controller"},{"l":"com.example.API.DTO"},{"l":"com.example.API.Entity"},{"l":"com.example.API.Repositories"},{"l":"com.example.API.Services"}];updateSearchResults();

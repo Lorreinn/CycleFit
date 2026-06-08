@@ -1,0 +1,6 @@
+com.example.API
+com.example.API.Controller
+com.example.API.DTO
+com.example.API.Entity
+com.example.API.Repositories
+com.example.API.Services
