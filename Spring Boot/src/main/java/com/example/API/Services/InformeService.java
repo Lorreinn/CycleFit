@@ -7,31 +7,42 @@ import com.example.API.Entity.Entrenamiento;
 import com.example.API.Repositories.EntrenamientoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.util.*;
 import java.util.stream.Collectors;
 
-//Este servicio procesará el historial del usuario, calculará el rendimiento de fuerza por fase y generará las métricas.
+/**
+ * Servicio encargado de procesar el histórico de entrenamientos de la usuaria.
+ * Realiza cálculos estadísticos avanzados para correlacionar el rendimiento físico y
+ * la fatiga muscular con las fases del ciclo menstrual.
+ */
 @Service
 public class InformeService {
 
     @Autowired
     private EntrenamientoRepository entrenamientoRepository;
 
+    /**
+     * Calcula el rendimiento relativo de fuerza promedio de la usuaria comparando cada fase
+     * del ciclo con su promedio global histórico de fuerza estimada (1RM).
+     *
+     * @param idUsuario ID de la usuaria bajo análisis.
+     * @return Lista de DTOs con los porcentajes de rendimiento e insights por fase.
+     */
     public List<InformeRendimientoDTO> generarInformeFuerza(Long idUsuario) {
         List<Entrenamiento> entrenamientos = entrenamientoRepository.findByIdUsuarioOrderByFechaDesc(idUsuario);
         List<InformeRendimientoDTO> informes = new ArrayList<>();
 
         if (entrenamientos.isEmpty()) return informes;
 
-        // 1. Calcular el 1RM de cada serie individualmente y agrupar por Fase del Ciclo
+        // 1. Calcular el 1RM de cada serie individualmente y agrupar los resultados por Fase del Ciclo
         Map<String, List<Double>> unRMEstimadoPorFase = new HashMap<>();
 
         for (Entrenamiento e : entrenamientos) {
 
-            // Fórmula de Epley: Peso * (1 + Reps / 30.0)
+            // Fórmula de Epley para estimar el 1RM (Repetición Máxima Teórica):
+            // 1RM = Peso * (1 + Repeticiones / 30.0)
             double unRMEstimado = e.getPeso() * (1 + (e.getRepeticiones() / 30.0));
-
+            // Clasifica el resultado dentro de su fase correspondiente
             unRMEstimadoPorFase
                     .computeIfAbsent(e.getFaseCiclo().toUpperCase(), k -> new ArrayList<>())
                     .add(unRMEstimado);
@@ -40,6 +51,7 @@ public class InformeService {
         // 2. Calcular la media del 1RM global de cada Fase
         Map<String, Double> mediasPorFase = new HashMap<>();
         unRMEstimadoPorFase.forEach((fase, listaDe1RM) -> {
+            // Promedio de fuerza de toda la vida útil de registros de la usuaria
             double promedio = listaDe1RM.stream().mapToDouble(val -> val).average().orElse(0.0);
             mediasPorFase.put(fase, promedio);
         });
@@ -73,14 +85,31 @@ public class InformeService {
         return informes;
     }
 
-    /*
-    *Este metodo realizará:
-        *Buscar todos los sets ejecutados por la usuaria para esa rutina específica.
-        *Agruparlos por fecha para separar la sesión de hoy de la sesión del pasado (la última vez que entrenó torso/pierna).
-        *Calcular el 1RM promedio por ejercicio de hoy vs el 1RM de la sesión anterior.
-        *Redactar el mensaje predictivo basándose en si la fuerza subió o bajó, inyectando empatía hormonal si bajó.
-    */
+    /**
+     * Mapea y estructura el progreso histórico lineal de un ejercicio específico en orden cronológico.
+     */
+    public List<ProgresoEjercicioDTO> obtenerProgresoEjercicio(Long idUsuario, String idEjercicioExterno) {
+        return entrenamientoRepository.findByIdUsuarioOrderByFechaDesc(idUsuario).stream()
 
+                // Filtra para procesar únicamente las series que corresponden al ejercicio solicitado
+                .filter(e -> e.getIdEjercicioExterno().equals(idEjercicioExterno))
+
+                // Revertir el orden para que vaya de pasado a presente en la gráfica (X creciente)
+                .sorted(Comparator.comparing(Entrenamiento::getFecha))
+                .map(e -> {
+                    double epley1RM = e.getPeso() * (1 + (e.getRepeticiones() / 30.0));
+                    epley1RM = Math.round(epley1RM * 10.0) / 10.0;
+
+                    // Mapea la entidad hacia el DTO que procesará la vista de Flutter
+                    return new ProgresoEjercicioDTO(e.getFecha().toLocalDate(), epley1RM, e.getPeso(), e.getFaseCiclo());
+                })
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Genera un resumen analítico completo al finalizar una sesión de entrenamiento, comparando
+     * los pesos levantados hoy contra el histórico previo de los mismos ejercicios.
+     */
     public ResumenSesionDTO finalizarYCalcularResumenSesion(Long idUsuario, Long idRutina) {
         // 1. Obtener todo el histórico de sets de esta rutina concreta
         List<Entrenamiento> todosLosSets = entrenamientoRepository.findByIdUsuarioOrderByFechaDesc(idUsuario)
@@ -142,7 +171,7 @@ public class InformeService {
         double cambioPromedioGlobal = ejerciciosComparados > 0 ? (sumaVariaciones / ejerciciosComparados) : 0.0;
         cambioPromedioGlobal = Math.round(cambioPromedioGlobal * 10.0) / 10.0; // Redondear a 1 decimal
 
-        // 5. Redacción del Insight Clínico-Deportivo inteligente
+        // 5. Redacción del Insight Clínico-Deportivo inteligente basado en la relación Fuerza-Hormonas
         String mensajeInsight;
         String faseNormalizada = faseCicloHoy.toUpperCase();
 
@@ -184,7 +213,10 @@ public class InformeService {
         return new ResumenSesionDTO(cambioPromedioGlobal, bajadas, subidas, faseNormalizada, mensajeInsight);
     }
 
-    //-------------método revisará el historial descendente, extraerá la última rutina tocada por la usuaria y reutilizará tu lógica actual:
+    /**
+     * Revisa el historial de forma descendente, extrae la última rutina ejecutada por la usuaria
+     * y realiza los cálculos analíticos de rendimiento correspondientes a dicha rutina.
+     */
     public ResumenSesionDTO obtenerUltimoResumenGeneral(Long idUsuario) {
         // 1. Obtener todo el histórico del usuario ordenado por fecha descendente
         List<Entrenamiento> todosLosSets = entrenamientoRepository.findByIdUsuarioOrderByFechaDesc(idUsuario);
@@ -205,11 +237,13 @@ public class InformeService {
             return new ResumenSesionDTO(0, 0, 0, "DESCONOCIDA",
                     "Registra entrenamientos planificados dentro de una rutina para habilitar tus insights bio-deportivos.");
         }
-        
+        // Ejecuta la lógica comparativa sobre la rutina identificada
         return finalizarYCalcularResumenSesion(idUsuario, ultimoIdRutina);
     }
 
-    // Método privado auxiliar para calcular la fórmula de Epley agrupada por ejercicio
+    /**
+     * Método privado auxiliar para calcular la fórmula de Epley agrupada y promediada por ejercicio.
+     */
     private Map<String, Double> calcularMedias1RM(List<Entrenamiento> sets) {
         Map<String, List<Double>> unRMPorEj = new HashMap<>();
         for (Entrenamiento e : sets) {
@@ -225,47 +259,39 @@ public class InformeService {
         return medias;
     }
 
-    public List<ProgresoEjercicioDTO> obtenerProgresoEjercicio(Long idUsuario, String idEjercicioExterno) {
-        return entrenamientoRepository.findByIdUsuarioOrderByFechaDesc(idUsuario).stream()
-                .filter(e -> e.getIdEjercicioExterno().equals(idEjercicioExterno))
-                // Revertir el orden para que vaya de pasado a presente en la gráfica (X creciente)
-                .sorted(Comparator.comparing(Entrenamiento::getFecha))
-                .map(e -> {
-                    double epley1RM = e.getPeso() * (1 + (e.getRepeticiones() / 30.0));
-                    epley1RM = Math.round(epley1RM * 10.0) / 10.0;
-                    return new ProgresoEjercicioDTO(e.getFecha().toLocalDate(), epley1RM, e.getPeso(), e.getFaseCiclo());
-                })
-                .collect(Collectors.toList());
-    }
-    // 01-06-2026
-    // ------------MÉTODO: Generar puntos de la gráfica agrupados por días del mes y normalizados---------------------
+
+    /**
+     * Genera los puntos de coordenadas de la gráfica agrupados por días del mes solicitado
+     * y normalizados basándonos en el rendimiento histórico del ejercicio.
+     */
     public List<Map<String, Object>> obtenerDatosGraficaPorMes(Long idUsuario, int mes) {
         List<Entrenamiento> todosLosEntrenamientos = entrenamientoRepository.findByIdUsuarioOrderByFechaDesc(idUsuario);
 
         if (todosLosEntrenamientos.isEmpty()) return new ArrayList<>();
 
         // Paso 1: Encontrar el 1RM máximo histórico por cada ejercicio individual de la usuaria
-        // Esto sirve como el "100%" de referencia para ese ejercicio y evita saltos caóticos (Prensa vs Sentadilla)
+        // Esto sirve como el "100%" de referencia para ese ejercicio
+        // y evita saltos caóticos en las gráficas (ej: Prensa vs Sentadilla))
         Map<String, Double> max1RMPorEjercicio = new HashMap<>();
         for (Entrenamiento e : todosLosEntrenamientos) {
             double epley1RM = e.getPeso() * (1 + (e.getRepeticiones() / 30.0));
             max1RMPorEjercicio.merge(e.getIdEjercicioExterno(), epley1RM, Math::max);
         }
 
-        // Paso 2: Filtrar los entrenamientos únicamente del mes solicitado (ej: Mayo = 5)
+        //2: Filtrar los entrenamientos únicamente del mes solicitado (ej: Mayo = 5)
         List<Entrenamiento> filtradosPorMes = todosLosEntrenamientos.stream()
                 .filter(e -> e.getFecha().getMonthValue() == mes)
                 .collect(Collectors.toList());
 
         if (filtradosPorMes.isEmpty()) return new ArrayList<>();
 
-        // Paso 3: Agrupar los entrenamientos por el día del mes calendario (1 al 31)
+        // 3: Agrupar los entrenamientos por el día del mes calendario (1 al 31)
         Map<Integer, List<Entrenamiento>> agrupadosPorDia = filtradosPorMes.stream()
                 .collect(Collectors.groupingBy(e -> e.getFecha().getDayOfMonth()));
 
         List<Map<String, Object>> resultadoGrafica = new ArrayList<>();
 
-        // Paso 4: Calcular el porcentaje de fuerza/rendimiento promedio de cada día
+        // 4: Calcular el porcentaje de fuerza/rendimiento promedio de cada día
         for (Map.Entry<Integer, List<Entrenamiento>> entrada : agrupadosPorDia.entrySet()) {
             int dia = entrada.getKey();
             List<Entrenamiento> entrenamientosDelDia = entrada.getValue();
@@ -299,13 +325,16 @@ public class InformeService {
             resultadoGrafica.add(puntoCoordenada);
         }
 
-        // Paso 5: Ordenar los días de menor a mayor (1 al 31) para que Flutter pinte de izquierda a derecha
+        // 5: Ordenar los días de menor a mayor (1 al 31) para que Flutter pinte de izquierda a derecha
         resultadoGrafica.sort(Comparator.comparingInt(m -> (int) m.get("diaMes")));
 
         return resultadoGrafica;
     }
 
-    // 04-06-2026 ---------------------RECUPERACION MUSCULAR-------------------------------------------
+    /**
+     * Analiza el tiempo transcurrido desde los últimos estímulos sobre los grupos musculares
+     * y aplica un multiplicador dinámico por fase hormonal para estimar las horas de fatiga residuales.
+     */
     public List<Map<String, Object>> obtenerEstadoMuscular(Long idUsuario) {
         System.out.println("\n========== 🔍 DEPURACIÓN FATIGA MUSCULAR ==========");
         System.out.println("-> ID Usuario enviado por Flutter: " + idUsuario);
@@ -313,6 +342,7 @@ public class InformeService {
         List<Entrenamiento> entrenamientos = entrenamientoRepository.findByIdUsuarioOrderByFechaDesc(idUsuario);
         System.out.println("-> Series encontradas en la BD para este ID: " + entrenamientos.size());
 
+        // Almacenar el entrenamiento más reciente (por orden desc) de cada músculo trabajado de forma única
         Map<String, Entrenamiento> ultimoEntrenamientoPorMusculo = new HashMap<>();
         for (Entrenamiento e : entrenamientos) {
             String musculo = e.getMusculoTrabajado();
@@ -327,40 +357,51 @@ public class InformeService {
 
             double horasBase = 48.0;
             double multiplicador = 1.0;
+            // Modifica el tiempo necesario de recuperación biológica
+            // según las tasas de aclaramiento metabólico y daño tisular asociadas a las fluctuaciones hormonales
             if (e.getFaseCiclo() != null) {
-                switch (e.getFaseCiclo().toUpperCase()) {
-                    case "MENSTRUACION": case "MENSTRUAL": multiplicador = 1.2; break;
-                    case "FOLICULAR": case "OVULATORIA": multiplicador = 1.0; break;
-                    case "LUTEA": multiplicador = 1.4; break;
+                if (e.getFaseCiclo() != null) {
+                    switch (e.getFaseCiclo().toUpperCase()) {
+                        case "MENSTRUACION":
+                        case "MENSTRUAL":
+                            multiplicador = 1.2;
+                            break;
+                        case "FOLICULAR":
+                        case "OVULATORIA":
+                            multiplicador = 1.0;
+                            break;
+                        case "LUTEA":
+                            multiplicador = 1.4;
+                            break;
+                    }
+
+                    double horasTotalesNecesarias = horasBase * multiplicador;
+
+                    // Calcular el tiempo exacto que ha transcurrido desde la ejecución del set
+                    long minutosPasados = java.time.Duration.between(e.getFecha(), java.time.LocalDateTime.now()).toMinutes();
+                    double horasPasadas = minutosPasados / 60.0;
+                    double horasRestantes = horasTotalesNecesarias - horasPasadas;
+
+                    System.out.println("   [Músculo: " + e.getMusculoTrabajado() + "]");
+                    System.out.println("   |-- Fecha Registro en BD: " + e.getFecha());
+                    System.out.println("   |-- Hora Actual Servidor: " + java.time.LocalDateTime.now());
+                    System.out.println("   |-- Horas Necesarias: " + horasTotalesNecesarias + " vs Pasadas: " + horasPasadas);
+                    System.out.println("   |-- ¿Horas Restantes > 0?: " + horasRestantes + " -> " + (horasRestantes > 0 ? "SÍ (Fatigado)" : "NO (Descansado)"));
+
+                    // Si las horas restantes son mayores a cero, significa que el músculo continúa en su ventana de fatiga
+                    if (horasRestantes > 0) {
+                        Map<String, Object> mapaMusculo = new HashMap<>();
+                        mapaMusculo.put("nombre", e.getMusculoTrabajado());
+                        mapaMusculo.put("esFrontal", e.isEsFrontal());
+                        mapaMusculo.put("horasRestantes", Math.round(horasRestantes * 10.0) / 10.0);
+                        mapaMusculo.put("faseAsociada", e.getFaseCiclo());
+                        resultado.add(mapaMusculo);
+                    }
                 }
             }
-            double horasTotalesNecesarias = horasBase * multiplicador;
-
-            // Calcular tiempo transcurrido
-            long minutosPasados = java.time.Duration.between(e.getFecha(), java.time.LocalDateTime.now()).toMinutes();
-            double horasPasadas = minutosPasados / 60.0;
-            double horasRestantes = horasTotalesNecesarias - horasPasadas;
-
-            System.out.println("   [Músculo: " + e.getMusculoTrabajado() + "]");
-            System.out.println("   |-- Fecha Registro en BD: " + e.getFecha());
-            System.out.println("   |-- Hora Actual Servidor: " + java.time.LocalDateTime.now());
-            System.out.println("   |-- Horas Necesarias: " + horasTotalesNecesarias + " vs Pasadas: " + horasPasadas);
-            System.out.println("   |-- ¿Horas Restantes > 0?: " + horasRestantes + " -> " + (horasRestantes > 0 ? "SÍ (Fatigado)" : "NO (Descansado)"));
-
-            if (horasRestantes > 0) {
-                Map<String, Object> mapaMusculo = new HashMap<>();
-                // ⚠️ ASEGÚRATE DE QUE ESTAS CLAVES COINCIDAN CON TU FACTORY DE FLUTTER
-                mapaMusculo.put("nombre", e.getMusculoTrabajado());
-                mapaMusculo.put("esFrontal", e.isEsFrontal());
-                mapaMusculo.put("horasRestantes", Math.round(horasRestantes * 10.0) / 10.0);
-                mapaMusculo.put("faseAsociada", e.getFaseCiclo());
-                resultado.add(mapaMusculo);
-            }
+            System.out.println("-> Total músculos enviados de vuelta a Flutter: " + resultado.size());
+            System.out.println("===================================================\n");
         }
-        System.out.println("-> Total músculos enviados de vuelta a Flutter: " + resultado.size());
-        System.out.println("===================================================\n");
         return resultado;
     }
-
-
 }

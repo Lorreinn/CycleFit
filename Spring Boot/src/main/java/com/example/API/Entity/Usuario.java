@@ -23,6 +23,7 @@ public class Usuario {
     @Column(nullable = false, length = 200)
     private String apellidos;
 
+
     @Column(nullable = false, unique = true, length = 150) // El email no se puede repetir
     private String email;
 
