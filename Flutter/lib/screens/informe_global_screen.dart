@@ -4,7 +4,11 @@ import 'dart:convert';
 import '../models/informe_global_model.dart';
 import '../widget/progreso_global_chart.dart';
 
+/// Interfaz que recopila los balances de rendimiento global de la usuaria.
+///
+/// Muestra métricas avanzadas cruzando la fuerza física desarrollada con las fluctuaciones hormonales del ciclo.
 class informe_global_screen extends StatefulWidget {
+  /// Inicializa la vista del balance hormonal.
   const informe_global_screen({Key? key}) : super(key: key);
 
   @override
@@ -12,7 +16,9 @@ class informe_global_screen extends StatefulWidget {
 }
 
 class _informe_global_screenState extends State<informe_global_screen> {
+  /// Lista que aloja la respuesta deserializada del servidor de informes.
   List<informe_global_model> datosGlobales = [];
+  /// Control de estado de carga para la renderización de un indicador de progreso.
   bool cargando = true;
 
   @override
@@ -21,8 +27,10 @@ class _informe_global_screenState extends State<informe_global_screen> {
     _cargarInformeGlobal();
   }
 
+  /// Realiza la petición HTTP GET directa al backend para recuperar las estadísticas históricas
+  /// globales de fuerza correlacionadas con el ciclo menstrual.
   void _cargarInformeGlobal() async {
-    // Reemplaza el '9' por tu lofin/SessionManager.getUserId() dinámico
+
     const String url = "http://10.0.2.2:8080/api/informes/fuerza-ciclo/usuario/9";
     try {
       final response = await http.get(Uri.parse(url));

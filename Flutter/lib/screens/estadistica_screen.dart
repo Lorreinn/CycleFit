@@ -4,10 +4,16 @@ import '../services/auth_service.dart';
 import '../services/recuperacion_service.dart';
 import 'recuperacion_screen.dart';
 
+/// Pantalla analítica para la visualización gráfica de rendimientos y registros históricos.
+///
+/// Integra diagramas dinámicos de líneas y curvas suministrados por [fl_chart].
 class estadistica_screen extends StatefulWidget {
+  /// Llave primaria/id del atleta en la base de datos.
   final String usuarioId;
+  /// Listado de colores asignados para la renderización visual según la fase hormonal.
   final List<Color> coloresFase;
 
+  /// Constructor detallado de inicialización estadística.
   const estadistica_screen({
     Key? key,
     required this.usuarioId,
@@ -34,6 +40,7 @@ class _estadistica_screenState extends State<estadistica_screen> {
     _cargarGrafica();
   }
 
+  /// Invoca el servicio API de autenticación o analíticas para traer la matriz de datos del mes correspondiente.
   void _cargarGrafica() {
     _graficaDataFuture = AuthService().obtenerDatosGrafica(widget.usuarioId, _mesSeleccionado);
   }
@@ -169,9 +176,9 @@ class _estadistica_screenState extends State<estadistica_screen> {
 
           try {
             // 2. Realizar la petición real al endpoint de fatiga (retorna List<EstadoMusculo>)
-            List<EstadoMusculo> musculos = await AuthService().obtenerEstadoMuscular(widget.usuarioId);
+            List<recuperacion_service> musculos = await AuthService().obtenerEstadoMuscular(widget.usuarioId);
 
-            // 3. ¡CRUCIAL! Quitamos el loader de la pantalla antes de navegar
+            // 3. Quitamos el loader de la pantalla antes de navegar
             if (mounted) Navigator.pop(context);
 
             // 4. Navegar a la pantalla del Heatmap pasándole el listado real tipado
@@ -187,7 +194,7 @@ class _estadistica_screenState extends State<estadistica_screen> {
             // Si ocurre un error, nos aseguramos de quitar el loader para no bloquear la app
             if (mounted) Navigator.pop(context);
 
-            print("❌ Error cargando fatiga desde Estadísticas: $e");
+            print("Error cargando fatiga desde Estadísticas: $e");
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text("Error al sincronizar con el servidor: $e"),

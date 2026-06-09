@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
-import '../services/Session_manager.dart';
+import '../services/session_manager.dart';
 import '../services/auth_service.dart';
 
+/// Pantalla encargada de la visualización y edición del perfil del usuario.
+///
+/// Proporciona un formulario para actualizar datos sensibles como correo o contraseña.
 class perfil_screen extends StatefulWidget {
   final Map<String, dynamic> usuarioDatos;
-
+  /// Diccionario con los datos que definen al usuario actual en sesión.
   const perfil_screen({super.key, required this.usuarioDatos});
 
+  /// Constructor requerido que recibe las propiedades iniciales del usuario.
   @override
   State<perfil_screen> createState() => _perfil_screenState();
 }
@@ -40,7 +44,8 @@ class _perfil_screenState extends State<perfil_screen> {
     super.dispose();
   }
 
-  // Lógica para enviar los cambios al servidor y SharedPreferences
+  /// Gestiona la llamada asíncrona a servicios para guardar de forma permanente
+  /// los cambios del perfil, validando el formulario previamente.
   void _guardarCambios() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -55,7 +60,7 @@ class _perfil_screenState extends State<perfil_screen> {
     setState(() => _cargando = false);
 
     if (resultado != null) {
-      // 🌟 IMPORTANTE: Actualizamos los datos almacenados localmente en la sesión activa
+      //Actualizamos los datos almacenados localmente en la sesión activa
       await _sessionManager.guardarSesion(resultado);
 
       ScaffoldMessenger.of(context).showSnackBar(

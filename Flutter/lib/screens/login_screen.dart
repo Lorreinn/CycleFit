@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
-import '../services/Session_manager.dart';
+import '../services/session_manager.dart';
 import 'dashboard_screen.dart';
 import 'registro_screen.dart';
 
+/// Vista para el manejo de inicio de sesión de las usuarias.
+///
+/// Permite capturar las credenciales mediante un formulario validado
+/// y otorga acceso guiando a la usuaria hacia el [dashboard_screen].
 class login_screen extends StatefulWidget {
+  /// Constructor básico para inicializar la pantalla de Login.
   const login_screen({Key? key}) : super(key: key);
 
   @override
@@ -23,7 +28,10 @@ class _login_screenState extends State<login_screen> {
     super.dispose();
   }
 
-  // Estilo reutilizable para los inputs
+  /// Retorna un objeto [InputDecoration] con un estilo visual personalizado.
+  ///
+  /// * [hint]: El texto de sugerencia o marcador de posición.
+  /// * [icono]: El ícono representativo al inicio del campo de texto.
   InputDecoration _estiloInput(String hint, IconData icono) {
     return InputDecoration(
       hintText: hint,
@@ -42,6 +50,7 @@ class _login_screenState extends State<login_screen> {
     );
   }
 
+  /// Construye la interfaz gráfica y el árbol de widgets.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -125,7 +134,7 @@ class _login_screenState extends State<login_screen> {
 
                       const SizedBox(height: 40),
 
-                      // BOTÓN INICIAR SESIÓN (DEGRADADO)
+                      // BOTÓN INICIAR SESIÓN
                       Container(
                         width: double.infinity,
                         height: 56,

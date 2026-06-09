@@ -7,8 +7,14 @@ import '../services/sintomas_service.dart';
 import '../utils/ciclo_simulado_helper.dart';
 import '../widget/modal_registro_sintomas.dart';
 
+/// Interfaz unificada en formato de calendario para supervisar el histórico deportivo y clínico.
+///
+/// Permite emparejar de manera interactiva los días calendario con entrenamientos completados
+/// y síntomas registrados.
 class historial_calendario_screen extends StatefulWidget {
+  /// Información del contexto del usuario.
   final Map<String, dynamic> usuarioDatos;
+  /// Constructor con el mapa del usuario inyectado de forma obligatoria.
   const historial_calendario_screen({super.key, required this.usuarioDatos});
 
   @override
@@ -18,7 +24,7 @@ class historial_calendario_screen extends StatefulWidget {
 class _historial_calendario_screenState extends State<historial_calendario_screen> {
   final entrenamiento_service _entrenamientoService = entrenamiento_service();
   final AuthService _authService = AuthService();
-  final SintomasService _sintomasService = SintomasService(); // Instanciamos síntomas
+  final sintomas_service _sintomasService = sintomas_service(); // Instanciamos síntomas
 
   List<entrenamiento_model> _todoElHistorial = [];
   List<sintomas_model> _todoElHistorialSintomas = []; // Lista para guardar síntomas de la BD
@@ -36,6 +42,8 @@ class _historial_calendario_screenState extends State<historial_calendario_scree
     _cargarDatosCompletos();
   }
 
+  /// Metodo modular asíncrono centralizado que coordina la carga paralela de entrenamientos,
+  /// síntomas y la duración del ciclo a través de múltiples servicios.
   Future<void> _cargarDatosCompletos() async {
     try {
       setState(() => _cargandoDatos = true);
@@ -68,11 +76,12 @@ class _historial_calendario_screenState extends State<historial_calendario_scree
         _cargandoDatos = false;
       });
     } catch (e) {
-      print("❌ Error cargando la unificación de datos: $e");
+      print("Error cargando la unificación de datos: $e");
       setState(() => _cargandoDatos = false);
     }
   }
 
+  /// Filtra en memoria la colección completa para retornar únicamente las sesiones efectuadas en la [fecha] provista.
   List<entrenamiento_model> _obtenerEntrenamientosPorDia(DateTime fecha) {
     return _todoElHistorial.where((e) {
       if (e.fecha == null) return false;
@@ -80,7 +89,7 @@ class _historial_calendario_screenState extends State<historial_calendario_scree
     }).toList();
   }
 
-  // HELPER: Busca si la usuaria guardó síntomas en un día específico
+  /// Función auxiliar interna para escanear y localizar un [sintomas_model] coincidente con la [fecha] especificada.
   sintomas_model? _obtenerSintomasPorDia(DateTime fecha) {
     for (var s in _todoElHistorialSintomas) {
       if (s.fecha.year == fecha.year && s.fecha.month == fecha.month && s.fecha.day == fecha.day) {
@@ -90,7 +99,7 @@ class _historial_calendario_screenState extends State<historial_calendario_scree
     return null;
   }
 
-  // 🎨 CONFIGURACIÓN DE COLORES EXIGIDA (Retorna una lista para el gradiente)
+  /// Devuelve una paleta de degradado de dos colores conforme a la [fase] biológica indicada.)
   List<Color> _obtenerColorsFase(String fase) {
     switch (fase.toUpperCase()) {
       case 'MENSTRUAL':
@@ -165,7 +174,7 @@ class _historial_calendario_screenState extends State<historial_calendario_scree
     );
   }
 
-  // 2. MATRIZ DEL CALENDARIO PERSONALIZADA DINÁMICA
+  // MATRIZ DEL CALENDARIO
   Widget _buildCalendarioMatriz() {
     final primerDiaMes = DateTime(_mesActual.year, _mesActual.month, 1);
     final ultimoDiaMes = DateTime(_mesActual.year, _mesActual.month + 1, 0);
@@ -302,7 +311,7 @@ class _historial_calendario_screenState extends State<historial_calendario_scree
     );
   }
 
-  // 4. NUEVO PANEL DE VISTA PREVIA (ENTRENAMIENTOS DESPLEGABLES Y SÍNTOMAS REGISTRADOS)
+  // PANEL DE VISTA PREVIA (ENTRENAMIENTOS DESPLEGABLES Y SÍNTOMAS REGISTRADOS)
   Widget _buildPanelVistaPreviaEjercicios() {
     List<entrenamiento_model> entrenamientosSeleccionados = _obtenerEntrenamientosPorDia(_diaSeleccionado);
     sintomas_model? sintomasSeleccionados = _obtenerSintomasPorDia(_diaSeleccionado);
@@ -310,6 +319,7 @@ class _historial_calendario_screenState extends State<historial_calendario_scree
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+
         // ================= SECCIÓN 1: SÍNTOMAS Y BIENESTAR (TÍTULO Y BOTÓN FUERA) =================
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -335,7 +345,7 @@ class _historial_calendario_screenState extends State<historial_calendario_scree
             )
           ],
         ),
-        const SizedBox(height: 6), // Espaciado elegante entre el título fuera y la caja blanca
+        const SizedBox(height: 6), // Espaciado entre el título fuera y la caja blanca
         Card(
           elevation: 0,
           color: Colors.white,
@@ -393,7 +403,7 @@ class _historial_calendario_screenState extends State<historial_calendario_scree
         ),
         const SizedBox(height: 10),
 
-        // SECCIÓN 2: HISTORIAL DE ENTRENAMIENTO (DESPLEGABLE POR RUTINA)
+        // HISTORIAL DE ENTRENAMIENTO (DESPLEGABLE POR RUTINA)
         const Text("SESIONES DE ENTRENAMIENTO", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black54)),
         const SizedBox(height: 6),
 

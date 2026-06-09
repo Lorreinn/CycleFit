@@ -4,16 +4,26 @@ import 'dart:convert';
 import '../models/progreso_ejercicio_especifico_model.dart';
 import '../widget/progreso_ejercicio_chart.dart';
 
+/// Pantalla que muestra el histórico de rendimiento de un ejercicio específico.
+///
+/// Renderiza una gráfica evolutiva cruzando los datos de las cargas levantadas
+/// con la fase hormonal de la usuaria en el momento de dicho entrenamiento.
 class ProgresoEjercicioScreen extends StatefulWidget {
+  /// Identificador único del ejercicio en el sistema de base de datos.
   final String idEjercicio;
+  /// Nombre legible por el usuario del ejercicio.
   final String nombreEjercicio;
+  /// Identificador único de la usuaria activa.
   final String idUsuario;
 
+  /// Crea una instancia de [ProgresoEjercicioScreen].
+  ///
+  /// Todos los parámetros son requeridos para poder estructurar la consulta HTTP dinámica.
   const ProgresoEjercicioScreen({
     Key? key,
     required this.idEjercicio,
     required this.nombreEjercicio,
-    required this.idUsuario, // 👈 Requerido
+    required this.idUsuario,
   }) : super(key: key);
 
   @override
@@ -21,7 +31,9 @@ class ProgresoEjercicioScreen extends StatefulWidget {
 }
 
 class _ProgresoEjercicioScreenState extends State<ProgresoEjercicioScreen> {
+  /// Colección de puntos de progreso obtenidos desde la API REST.
   List<progreso_ejercicio_especifico_model> historialPuntos = [];
+  /// Flag de control de estado que determina si la petición HTTP sigue en curso.
   bool cargando = true;
 
   @override
@@ -30,6 +42,10 @@ class _ProgresoEjercicioScreenState extends State<ProgresoEjercicioScreen> {
     _cargarHistorial();
   }
 
+  /// Realiza la petición HTTP GET al servidor remoto para obtener el histórico.
+  ///
+  /// Consume de manera dinámica los parámetros del widget utilizando interpolación de cadenas.
+  /// En caso de éxito, deserializa el JSON procesando bytes UTF-8 para evitar problemas de tildes.
   void _cargarHistorial() async {
     // 🌐 La URL ahora se genera de forma 100% dinámica usando widget.idUsuario y widget.idEjercicio
     final String urlFinal = "http://10.0.2.2:8080/api/informes/ejercicio/${widget.idEjercicio}/usuario/${widget.idUsuario}";
@@ -44,11 +60,11 @@ class _ProgresoEjercicioScreenState extends State<ProgresoEjercicioScreen> {
           cargando = false;
         });
       } else {
-        print("⚠️ Error del servidor: Código ${response.statusCode}");
+        print("Error del servidor: Código ${response.statusCode}");
         setState(() { historialPuntos = []; cargando = false; });
       }
     } catch (e) {
-      print("❌ Fallo de red al cargar historial: $e");
+      print("Fallo de red al cargar historial: $e");
       setState(() { historialPuntos = []; cargando = false; });
     }
   }
@@ -108,6 +124,7 @@ class _ProgresoEjercicioScreenState extends State<ProgresoEjercicioScreen> {
     );
   }
 
+  /// Construye el widget de tarjeta contenedora con la leyenda visual de las fases.
   Widget _buildLeyendaFases() {
     return Card(
       elevation: 0,
@@ -138,6 +155,7 @@ class _ProgresoEjercicioScreenState extends State<ProgresoEjercicioScreen> {
     );
   }
 
+  /// Helper que genera un indicador circular de color junto al nombre de la fase.
   Widget _itemLeyenda(String nombre, Color color) {
     return Row(
       children: [

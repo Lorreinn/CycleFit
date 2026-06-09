@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
-import '../services/Session_manager.dart';
+import '../services/session_manager.dart';
 import '../services/auth_service.dart';
 import 'historial_calendario_screen.dart';
 import 'home_screen.dart';
 import 'rutinas_screen.dart';
 import 'ejercicio_busqueda_screen.dart';
 import 'estadistica_screen.dart';
-import 'perfil_screen.dart'; // Asegúrate de que esta ruta sea la correcta en tu proyecto
+import 'perfil_screen.dart';
 
+/// Panel de control principal o Dashboard de la aplicación.
+///
+/// Centraliza y muestra la información del ciclo actual de la usuaria,
+/// consejos personalizados y accesos directos al resto de funcionalidades.
 class dashboard_screen extends StatefulWidget {
+  /// Mapa clave-valor que contiene los datos del perfil de la usuaria actual
   final Map<String, dynamic> usuarioDatos;
 
+  /// Inicializa el Dashboard inyectando los datos de la usuaria necesaria [usuarioDatos].
   const dashboard_screen({Key? key, required this.usuarioDatos}) : super(key: key);
 
   @override
@@ -34,6 +40,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
     _cargarDatosDashboard();
   }
 
+  /// Dispara y asigna las peticiones asíncronas del backend para refrescar el Dashboard.
   void _cargarDatosDashboard() {
     _faseActualFuture = AuthService().obtenerFaseActual(_usuarioId).then((resultado) {
       return {'faseActual': resultado};
@@ -42,6 +49,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
     _ultimoInsightFuture = AuthService().obtenerUltimoInsight(_usuarioId);
   }
 
+  /// Devuelve una lista de dos colores para generar un degradado dinámico según la [fase] de la usuaria.
   List<Color> _obtenerColoresFase(String fase) {
     switch (fase.toUpperCase()) {
       case 'MENSTRUAL':
@@ -53,6 +61,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
     }
   }
 
+  /// Formatea la cadena técnica de la [fase] proveniente del API en un título legible.
   String _formatearTextoFase(String fase) {
     switch (fase.toUpperCase()) {
       case 'MENSTRUAL':
@@ -64,6 +73,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
     }
   }
 
+  /// Obtiene la fecha del sistema formateada (Ej: "Lunes, 12 de Enero").
   String _obtenerFechaActual() {
     final ahora = DateTime.now();
     const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -102,6 +112,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+
                   // ================= ENCABEZADO =================
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -162,7 +173,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.purple.withOpacity(0.1)),
                         ),
-                        // 🌟 MODIFICADO: El botón de usuario ahora navega a la gestión de perfil
+                        // ====BOTON PERFIL=====
                         child: IconButton(
                           icon: const Icon(Icons.person_outline, color: Color(0xFF4A148C)),
                           onPressed: () async {
@@ -274,7 +285,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // ================= SECCIÓN: INSIGHT CARD =================
+                  // ================= INSIGHT CARD =================
                   FutureBuilder<Map<String, dynamic>>(
                     future: _ultimoInsightFuture,
                     builder: (context, insightSnapshot) {
@@ -322,6 +333,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
 
                   Row(
                     children: [
+                      //======RUTINAS======
                       Expanded(
                         child: _buildMenuColumnCard(
                           icono: Icons.add_circle_outline_rounded,
@@ -340,6 +352,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
                         ),
                       ),
                       const SizedBox(width: 10),
+                      //=====Estadisticas======
                       Expanded(
                         child: _buildMenuColumnCard(
                           icono: Icons.analytics_outlined,
@@ -359,6 +372,7 @@ class _dashboard_screenState extends State<dashboard_screen> {
                         ),
                       ),
                       const SizedBox(width: 10),
+                      //========Busqueda ejercicios========
                       Expanded(
                         child: _buildMenuColumnCard(
                           icono: Icons.search_rounded,

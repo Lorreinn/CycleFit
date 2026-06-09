@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'login_screen.dart';
 import 'registro_screen.dart';
 
+/// Pantalla de bienvenida principal de la aplicación **CycleFit**.
+///
+/// Esta vista actúa como el punto de entrada para usuarios no autenticados,
+/// mostrando un diseño de marca y opciones para [login_screen] o [registro_screen].
 class home_screen extends StatelessWidget {
+  /// Constructor básico para inicializar la pantalla de inicio.
   const home_screen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Fondo con un degradado sutil blanquecino/rosado como tu Figma
+      // Fondo con un degradado sutil blanquecino/rosado
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -23,7 +28,7 @@ class home_screen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // 1. BARRA SUPERIOR (Logo y Botón Iniciar Sesión)
+                // Barra superior (Logo y Botón Iniciar Sesión)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -57,7 +62,7 @@ class home_screen extends StatelessWidget {
                 ),
                 const SizedBox(height: 40),
 
-                // 2. LOGO CENTRAL DE PÍLDORA (Mancuerna + Luna)
+                // Logo central
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   decoration: BoxDecoration(
@@ -82,7 +87,7 @@ class home_screen extends StatelessWidget {
                 ),
                 const SizedBox(height: 32),
 
-                // 3. TEXTOS PRINCIPALES
+                // Textos principales
                 Text(
                   "Entrena con tu ciclo",
                   textAlign: TextAlign.center,
@@ -104,7 +109,7 @@ class home_screen extends StatelessWidget {
                 ),
                 const SizedBox(height: 40),
 
-                // 4. TARJETAS DE CARACTERÍSTICAS (Sugerencias, Registro, Seguimiento)
+                // Tarjeta de caracteristicas
                 Expanded(
                   child: SingleChildScrollView(
                     child: Column(
@@ -137,7 +142,7 @@ class home_screen extends StatelessWidget {
                   ),
                 ),
 
-                // 5. BOTÓN INFERIOR DEGRADADO "Comenzar ahora"
+                // Botón de 'Comenzar ahora' (Registro)
                 Container(
                   width: double.infinity,
                   height: 56,

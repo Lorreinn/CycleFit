@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_body_heatmap/flutter_body_heatmap.dart';
 import '../services/recuperacion_service.dart';
 
-
-
+/// Pantalla que procesa y muestra el estado de recuperación anatómica de la usuaria.
+///
+/// Utiliza un mapa de calor corporal (`BodyHeatmap`) para pintar los grupos musculares
+/// según la fase hormonal en la que fueron entrenados y lista las horas de recuperación restantes.
 class recuperacion_screen extends StatefulWidget {
-  final List<EstadoMusculo> musculosEnRecuperacion;
+  final List<recuperacion_service> musculosEnRecuperacion;
 
+  /// Crea una instancia de [recuperacion_screen].
   const recuperacion_screen({Key? key, required this.musculosEnRecuperacion}) : super(key: key);
 
   @override
@@ -15,8 +18,10 @@ class recuperacion_screen extends StatefulWidget {
 
 class _recuperacion_screenState extends State<recuperacion_screen> {
 
-  /// Traduce los identificadores strings de la API externa
-  /// a las constantes requeridas por la librería flutter_body_heatmap.
+  /// Normaliza los textos identificadores enviados por el Backend y los asocia
+  /// con constantes fuertemente tipadas de la librería `flutter_body_heatmap`.
+  ///
+  /// Retorna un enum [Muscle] o `null` si la cadena no encuentra una equivalencia nativa.
   Muscle? _traducirMusculoAPI(String nombreAPI) {
     switch (nombreAPI.toLowerCase().trim()) {
       case 'pectorals': case 'pecho': case 'chest': return Muscle.chest;
@@ -33,7 +38,7 @@ class _recuperacion_screenState extends State<recuperacion_screen> {
 
   @override
   Widget build(BuildContext context) {
-    // 🔴 AÑADE ESTO PARA DEPURAR:
+    // PARA DEPURAR:
     print("Músculos recibidos en la pantalla de recuperación: ${widget.musculosEnRecuperacion.length}");
     for (var m in widget.musculosEnRecuperacion) {
       print("-> Músculo: ${m.nombre}, Horas Restantes: ${m.horasRestantes}, Es Frontal: ${m.esFrontal}");
@@ -54,7 +59,7 @@ class _recuperacion_screenState extends State<recuperacion_screen> {
       ),
       body: Column(
         children: [
-          // 1. MAPA DEL CUERPO HUMANO VECTORIAL
+          // =========MAPA DEL CUERPO HUMANO VECTORIAL==============
           Container(
             padding: const EdgeInsets.symmetric(vertical: 16),
             color: Colors.white,
@@ -69,10 +74,10 @@ class _recuperacion_screenState extends State<recuperacion_screen> {
 
           const Divider(height: 1, color: Colors.black12),
 
-          // 2. BANNER INFORMATIVO CIENTÍFICO
+          // ==========BANNER INFORMATIVO CIENTÍFICO=========
           _buildBannerInformativoCientifico(),
 
-          // 3. LISTADO DINÁMICO DE MÚSCULOS
+          // ============LISTADO DINÁMICO DE MÚSCULOS==========
           Expanded(
             child: musculosActivos.isEmpty
                 ? const Center(
@@ -130,8 +135,11 @@ class _recuperacion_screenState extends State<recuperacion_screen> {
     );
   }
 
-  /// Construye el mapa anatómico correspondiente usando la librería nativa.
-  Widget _buildCuerpoNativo(List<EstadoMusculo> musculos, {required bool esFrontal}) {
+  /// Construye un bloque anatómico en base a la perspectiva especificada.
+  ///
+  /// Filtra los [musculos] correspondientes a la vista ([esFrontal]) y genera
+  /// un diccionario estructurado mapeando cada [Muscle] con su respectivo color metabólico.
+  Widget _buildCuerpoNativo(List<recuperacion_service> musculos, {required bool esFrontal}) {
     Map<Muscle, MuscleData> mapaDeColores = {};
 
     for (var musculo in musculos) {
@@ -216,7 +224,9 @@ class _recuperacion_screenState extends State<recuperacion_screen> {
     );
   }
 
-  /// Despliega el panel inferior (Modal) que detalla los fundamentos fisiológicos.
+  /// Despliega un panel modal inferior (`BottomSheet`) detallando el sustento fisiológico de la App.
+  ///
+  /// Desglosa la velocidad de síntesis proteica e hipertrofia de acuerdo a los estrógenos y progesterona.
   void _mostrarExplicacionCientifica(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -313,7 +323,7 @@ class _recuperacion_screenState extends State<recuperacion_screen> {
       },
     );
   }
-
+  /// Helper que estandariza los ítems explicativos del modal con una viñeta coloreada.
   Widget _buildFaseExplicacionItem({required String titulo, required Color color, required String texto}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10.0),

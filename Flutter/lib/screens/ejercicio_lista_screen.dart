@@ -2,12 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../models/ejercicios_model.dart';
-import '../services/exercise_service.dart';
+import '../services/ejercicio_service.dart';
 import 'ejercicio_detalle_screen.dart';
 import '../widget/exercise_card_widget.dart';
 
+/// Pantalla encargada de listar de manera categórica múltiples ejercicios.
+///
+/// Ofrece una navegación rápida para examinar las propiedades base del ejercicio.
 class ejercicio_lista_screen extends StatefulWidget {
+  /// Datos de la cuenta del usuario.
   final Map<String, dynamic> usuarioDatos;
+
+  /// Constructor con inyección de datos de usuario.
   const ejercicio_lista_screen({
     super.key,
     required this.usuarioDatos,
@@ -21,10 +27,10 @@ class ejercicio_lista_screen extends StatefulWidget {
 class _ejercicio_lista_screenState
     extends State<ejercicio_lista_screen> {
 
-  final exercise_service _exerciseService =
-  exercise_service();
+  final ejercicio_service _exerciseService =
+  ejercicio_service();
 
-  late Future<List<Exercise>> _futureExercises;
+  late Future<List<ejercicios_model>> _futureExercises;
 
   String selectedMuscle = 'biceps';
 
@@ -47,9 +53,8 @@ class _ejercicio_lista_screenState
 
     _loadExercises();
   }
-
+  /// Carga de manera inicial o refresca el listado de ejercicios basándose en el [selectedMuscle].
   void _loadExercises() {
-
     _futureExercises =
         _exerciseService
             .getExercisesByMuscle(
@@ -70,10 +75,8 @@ class _ejercicio_lista_screenState
       body: Column(
         children: [
 
-          // =========================
-          // SELECTOR DE MÚSCULO
-          // =========================
 
+          // =========SELECTOR DE MÚSCULO=============
           Padding(
             padding: const EdgeInsets.all(12),
 
@@ -112,29 +115,20 @@ class _ejercicio_lista_screenState
             ),
           ),
 
-          // =========================
-          // LISTA
-          // =========================
+
+          //========= LISTA ===========
 
           Expanded(
-            child: FutureBuilder<List<Exercise>>(
+            child: FutureBuilder<List<ejercicios_model>>(
               future: _futureExercises,
-
               builder: (context, snapshot) {
-
-                // LOADING
-
                 if (snapshot.connectionState ==
                     ConnectionState.waiting) {
-
                   return const Center(
                     child:
                     CircularProgressIndicator(),
                   );
                 }
-
-                // ERROR
-
                 if (snapshot.hasError) {
 
                   return Center(
@@ -143,12 +137,8 @@ class _ejercicio_lista_screenState
                     ),
                   );
                 }
-
-                // VACÍO
-
                 if (!snapshot.hasData ||
                     snapshot.data!.isEmpty) {
-
                   return const Center(
                     child: Text(
                       'No hay ejercicios',
@@ -158,9 +148,6 @@ class _ejercicio_lista_screenState
 
                 final exercises =
                 snapshot.data!;
-
-                // LISTA
-
                 return ListView.builder(
                   itemCount: exercises.length,
 
@@ -187,13 +174,11 @@ class _ejercicio_lista_screenState
   }
 }
 
-// =========================
-// CARD
-// =========================
+//==============TARJETA=============
 
 class ExerciseCard extends StatelessWidget {
 
-  final Exercise exercise;
+  final ejercicios_model exercise;
 
   const ExerciseCard({
     super.key,
@@ -237,9 +222,6 @@ class ExerciseCard extends StatelessWidget {
 
           child: Row(
             children: [
-
-              // GIF
-
               Hero(
                 tag: exercise.id,
 
@@ -282,15 +264,12 @@ class ExerciseCard extends StatelessWidget {
 
               const SizedBox(width: 16),
 
-              // INFO
-
+              // ==========INFO============
               Expanded(
                 child: Column(
                   crossAxisAlignment:
                   CrossAxisAlignment.start,
-
                   children: [
-
                     Text(
                       exercise.name.toUpperCase(),
 
@@ -300,9 +279,7 @@ class ExerciseCard extends StatelessWidget {
                         FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 10),
-
                     Row(
                       children: [
 
@@ -310,9 +287,7 @@ class ExerciseCard extends StatelessWidget {
                           Icons.sports_gymnastics,
                           size: 18,
                         ),
-
                         const SizedBox(width: 6),
-
                         Expanded(
                           child: Text(
                             exercise.target,
@@ -320,19 +295,14 @@ class ExerciseCard extends StatelessWidget {
                         ),
                       ],
                     ),
-
                     const SizedBox(height: 6),
-
                     Row(
                       children: [
-
                         const Icon(
                           Icons.fitness_center,
                           size: 18,
                         ),
-
                         const SizedBox(width: 6),
-
                         Expanded(
                           child: Text(
                             exercise.equipment,

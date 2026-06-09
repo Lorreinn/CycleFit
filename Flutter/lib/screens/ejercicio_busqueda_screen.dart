@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../models/ejercicios_model.dart';
-import '../services/exercise_service.dart';
+import '../services/ejercicio_service.dart';
 import '../widget/exercise_card_widget.dart';
 
+/// Interfaz para buscar y filtrar rutinas/ejercicios por grupos musculares específicos.
 class ejercicio_busqueda_screen extends StatefulWidget {
+  /// Información del contexto del usuario de la sesión actual.
   final Map<String, dynamic> usuarioDatos;
+  /// Constructor predeterminado.
   const ejercicio_busqueda_screen({super.key, required this.usuarioDatos});
 
   @override
@@ -16,8 +19,9 @@ class ejercicio_busqueda_screen extends StatefulWidget {
 class _ejercicio_busqueda_screenState
     extends State<ejercicio_busqueda_screen> {
 
-  final exercise_service _service = exercise_service();
+  final ejercicio_service _service = ejercicio_service();
 
+// Listado estático de los músculos clave soportados por el motor de búsqueda.
   final List<String> muscles = [
     'biceps',
     'triceps',
@@ -31,14 +35,18 @@ class _ejercicio_busqueda_screenState
     'glutes',
   ];
 
+  /// Almacena el músculo que se encuentra activo en el filtro.
   String? selectedMuscle;
-  Future<List<Exercise>>? futureExercises;
+
+  /// Encapsula la promesa de carga de los ejercicios filtrados.
+  Future<List<ejercicios_model>>? futureExercises;
 
   @override
   void initState() {
     super.initState();
   }
 
+  /// Consulta al servicio externo [ejercicio_service] pasándole el identificador del músculo seleccionado.
   void _loadExercises() {
     if (selectedMuscle != null) {
       futureExercises =
@@ -56,10 +64,8 @@ class _ejercicio_busqueda_screenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // MODIFICADO: Color de fondo corporativo suave
       backgroundColor: const Color(0xFFFBF8FF),
       appBar: AppBar(
-        // MODIFICADO: Estilo limpio del AppBar acorde al resto de pantallas
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Color(0xFF4A148C)),
@@ -73,10 +79,8 @@ class _ejercicio_busqueda_screenState
       body: Column(
         children: [
 
-          // =========================
-          // SELECTOR MUSCULO
-          // =========================
 
+          // ========SELECTOR MUSCULO=========
           Padding(
             padding: const EdgeInsets.all(12),
             child: Container(
@@ -93,7 +97,6 @@ class _ejercicio_busqueda_screenState
                 child: DropdownButton<String>(
                   value: selectedMuscle,
                   isExpanded: true,
-                  // MODIFICADO: Color de la pista en tono lila armónico
                   hint: const Text(
                     'Elige el músculo que deseas trabajar',
                     style: TextStyle(color: Color(0xFFB39DDB)),
@@ -104,7 +107,6 @@ class _ejercicio_busqueda_screenState
                       value: muscle,
                       child: Text(
                         muscle.toUpperCase(),
-                        // MODIFICADO: Elementos del menú en violeta oscuro destacado
                         style: const TextStyle(color: Color(0xFF4A148C), fontWeight: FontWeight.w600),
                       ),
                     );
@@ -120,28 +122,23 @@ class _ejercicio_busqueda_screenState
             ),
           ),
 
-          // =========================
-          // LISTA DE EJERCICIOS
-          // =========================
-
+          // ========LISTA DE EJERCICIOS==========
           Expanded(
             child: futureExercises == null
                 ? const Center(
               child: Text(
                 'Elige un músculo arriba para ver los ejercicios sugeridos',
-                // MODIFICADO: Texto de sugerencia estilizado en gris lila neutro
                 style: TextStyle(fontSize: 15, color: Color(0xFFBCAECB)),
                 textAlign: TextAlign.center,
               ),
             )
-                : FutureBuilder<List<Exercise>>(
+                : FutureBuilder<List<ejercicios_model>>(
               future: futureExercises,
               builder: (context, snapshot) {
 
                 if (snapshot.connectionState ==
                     ConnectionState.waiting) {
                   return const Center(
-                    // MODIFICADO: Indicador de carga sincronizado en púrpura corporativo
                     child: CircularProgressIndicator(color: Color(0xFF9C27B0)),
                   );
                 }
@@ -167,7 +164,7 @@ class _ejercicio_busqueda_screenState
                 }
 
                 return RefreshIndicator(
-                  // MODIFICADO: Colores del RefreshIndicator integrados
+                  // Colores del RefreshIndicator
                   color: const Color(0xFF9C27B0),
                   backgroundColor: Colors.white,
                   onRefresh: () async {

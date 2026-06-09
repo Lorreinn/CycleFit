@@ -4,12 +4,19 @@ import '../models/ejercicios_model.dart';
 import '../services/entrenamiento_service.dart';
 import '../widget/muscle_svg_widget.dart';
 
+/// Pantalla que expone la información extendida y minuciosa de un [ejercicios_model] en particular.
+///
+/// Además, permite a la usuaria registrar una serie completada (peso, repeticiones) directamente en el diario.
 class ejercicio_detalle_screen extends StatelessWidget {
-  final Exercise exercise;
+  /// Instancia del modelo con las propiedades del ejercicio a dibujar.
+  final ejercicios_model exercise;
+  /// Colección informativa de la sesión de la usuaria.
   final Map<String, dynamic> usuarioDatos;
-  // Instanciamos el servicio del diario de entrenamientos
+  /// Instancia única del servicio encargado del diario de entrenamientos.
   final entrenamiento_service _diarioService = entrenamiento_service();
 
+  /// Despliega una hoja modal inferior (`BottomSheet`) con entradas numéricas
+  /// preparadas para capturar las métricas de entrenamiento (series, repeticiones y kilajes).
   ejercicio_detalle_screen({
     super.key,
     required this.exercise,
@@ -93,11 +100,12 @@ class ejercicio_detalle_screen extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
                     onPressed: () async {
+
                       // Construimos el objeto con un ID de usuario estático temporal (Ej: User 1)
                       final nuevaSerie = entrenamiento_model(
                         idUsuario: 1,
                         idEjercicioExterno: exercise.id,
-                        nombreEjercicio: exercise.name, // <-- AÑADIDO
+                        nombreEjercicio: exercise.name,
                         faseCiclo: 'FOLICULAR',
                         series: int.tryParse(seriesController.text) ?? 1,
                         repeticiones: int.tryParse(repsController.text) ?? 10,

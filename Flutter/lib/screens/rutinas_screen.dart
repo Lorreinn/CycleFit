@@ -3,16 +3,23 @@ import 'package:flutter/material.dart';
 import '../models/rutina_model.dart';
 import '../models/entrenamiento_model.dart';
 import '../models/resumen_sesion_model.dart';
-import '../services/Session_manager.dart';
+import '../services/session_manager.dart';
 import '../services/auth_service.dart';
 import '../services/rutina_service.dart';
 import '../services/entrenamiento_service.dart';
 import '../utils/ciclo_simulado_helper.dart';
 import 'progreso_ejercicio_screen.dart';
 
+/// Pantalla núcleo del sistema de entrenamiento.
+///
+/// Ofrece dos flujos principales controlados por estado:
+/// 1. Renderizar el catálogo de rutinas fijas de la usuaria.
+/// 2. Controlar la ejecución en tiempo real de una rutina, enviando datos de series "al vuelo" a la API.
 class rutinas_screen extends StatefulWidget {
+  /// Mapa de clave-valor que almacena el payload del usuario logueado en la sesión activa.
   final Map<String, dynamic> usuarioDatos;
 
+  /// Crea una instancia de [rutinas_screen].
   const rutinas_screen({super.key, required this.usuarioDatos});
 
   @override
@@ -23,23 +30,29 @@ class _rutinas_screenState extends State<rutinas_screen> {
   final rutina_service _rutinaService = rutina_service();
   final entrenamiento_service _entrenamientoService = entrenamiento_service();
   final AuthService _authService = AuthService();
+  /// Almacena el identificador numérico de la sesión tras resolver el almacenamiento persistente.
   int _userId = 0;
 
+  /// Listado de rutinas predefinidas configuradas por la usuaria.
   List<rutina_model> _rutinasPlantilla = [];
   bool _cargandoPlantillas = true;
 
-  // 🎯 Variables para controlar el entorno hormonal dinámico de hoy
+  /// Variables para controlar el entorno hormonal dinámico de hoy
   int _diaCicloHoy = 1;
   int _duracionCiclo = 28;
   String _faseActualHormonal = 'FOLICULAR'; // Valor inicial de respaldo
 
-  // Estado de la Sesión Activa de Entrenamiento
+  /// Apuntador al objeto de la rutina que está ejecutando la usuaria en tiempo real.
   rutina_model? _rutinaActiva;
+  /// Bandera de control de interfaz para conmutar entre el listado de plantillas y la sesión activa.
   bool _entrenamientoIniciado = false;
 
-  // Controladores dinámicos para almacenar lo que edita la usuaria en caliente por cada set
+  /// Mapas de controladores que asocian llaves estructuradas `"${indice_ejercicio}_${numero_serie}"`
+  /// con sus respectivos valores numéricos de repeticiones de carga editados por el usuario.
   final Map<String, TextEditingController> _repsControllers = {};
+  /// Mapas de controladores que enlazan dinámicamente las cargas de Kilogramos por serie ejecutada.
   final Map<String, TextEditingController> _pesoControllers = {};
+  /// Almacena de forma persistente temporal el booleano que define si un set fue guardado con éxito.
   final Map<String, bool> _setsCompletados = {};
 
   @override
@@ -48,14 +61,14 @@ class _rutinas_screenState extends State<rutinas_screen> {
     _cargarPlantillasUsuario();
   }
 
+  /// Recupera el ID del usuario desde las directrices locales de persistencia (`session_manager`).
+  ///
+  /// Retorna un [int] limpio listo para operaciones de consulta relacional.
   Future<int> _obtenerUserId() async {
     try {
-      // 1. Intentamos recuperar los datos desde el gestor de sesiones
       final manager = session_manager();
       final sesion = await manager.obtenerSesion();
-
       if (sesion != null) {
-        // 2. Declaramos y asignamos idRaw localmente analizando ambas llaves posibles
         final idRaw = sesion['id'] ?? sesion['idUsuario'];
 
         if (idRaw != null) {
@@ -63,12 +76,17 @@ class _rutinas_screenState extends State<rutinas_screen> {
         }
       }
     } catch (e) {
-      print("❌ Error recuperando usuario desde el almacenamiento: $e");
+      print("Error recuperando usuario desde el almacenamiento: $e");
     }
 
     return 0;
   }
 
+  /// Inicializa la sincronización multi-servicio de la UI.
+  ///
+  /// 1. Resuelve las inconsistencias del ID de usuario local.
+  /// 2. Trae las rutinas de rutinas guardadas desde el backend.
+  /// 3. Consulta el día del ciclo biológico actual y calcula la fase hormonal exacta de hoy.
   Future<void> _cargarPlantillasUsuario() async {
     try {
       setState(() => _cargandoPlantillas = true);
@@ -77,7 +95,7 @@ class _rutinas_screenState extends State<rutinas_screen> {
       var idRaw = datosUsuarioEfectivos['id'] ?? datosUsuarioEfectivos['idUsuario'];
 
       if (idRaw == null) {
-        print("⚠️ widget.usuarioDatos vino vacío. Recuperando sesión desde session_manager...");
+        print("widget.usuarioDatos vino vacío. Recuperando sesión desde session_manager...");
         final manager = session_manager();
         final sesionGuardada = await manager.obtenerSesion();
         if (sesionGuardada != null) {
@@ -87,7 +105,7 @@ class _rutinas_screenState extends State<rutinas_screen> {
       }
 
       if (idRaw == null) {
-        print("⚠️ Alerta Crítica: No se encontró sesión activa ni ID. Usando ID por defecto: 1");
+        print("Alerta Crítica: No se encontró sesión activa ni ID. Usando ID por defecto: 1");
         idRaw = 1;
       }
 
@@ -97,7 +115,7 @@ class _rutinas_screenState extends State<rutinas_screen> {
         throw Exception("No se pudo recuperar el ID del usuario");
       }
 
-      print("🚀 Realizando petición de plantillas para el Usuario ID: $_userId");
+      print("Realizando petición de plantillas para el Usuario ID: $_userId");
 
       final lista = await _rutinaService.obtenerRutinas(_userId);
 
@@ -121,9 +139,9 @@ class _rutinas_screenState extends State<rutinas_screen> {
           diaCicloHoy: _diaCicloHoy,
           duracionCiclo: _duracionCiclo,
         );
-        print("🧬 Entorno Hormonal de Rutinas: $_faseActualHormonal (Día $_diaCicloHoy de $_duracionCiclo)");
+        print("Entorno Hormonal de Rutinas: $_faseActualHormonal (Día $_diaCicloHoy de $_duracionCiclo)");
       } catch (e) {
-        print("⚠️ Advertencia: No se pudo conectar con el servicio hormonal, aplicando valores base: $e");
+        print("Advertencia: No se pudo conectar con el servicio hormonal, aplicando valores base: $e");
       }
 
       setState(() {
@@ -132,7 +150,7 @@ class _rutinas_screenState extends State<rutinas_screen> {
       });
 
     } catch (e) {
-      print("❌ ERROR EN LA SOLICITUD DE RUTINAS: $e");
+      print("ERROR EN LA SOLICITUD DE RUTINAS: $e");
       setState(() { _cargandoPlantillas = false; });
 
       if (mounted) {
@@ -146,6 +164,9 @@ class _rutinas_screenState extends State<rutinas_screen> {
     }
   }
 
+  /// Instancia y pobla de manera dinámica los mapas de controladores numéricos para el entrenamiento activo.
+  ///
+  /// Crea un bucle anidado recorriendo cada ejercicio de la [rutina] seleccionada y sus respectivas series fijadas.
   void _iniciarSesionEntrenamiento(rutina_model rutina) {
     _repsControllers.clear();
     _pesoControllers.clear();
@@ -167,6 +188,10 @@ class _rutinas_screenState extends State<rutinas_screen> {
     });
   }
 
+  /// Captura, parsea e inyecta una serie individualizada al backend de forma inmediata.
+  ///
+  /// Utiliza minería de texto básica sobre el string del ejercicio para categorizar el grupo muscular
+  /// y determina automáticamente si corresponde al plano anatómico frontal o posterior del cuerpo humano.
   Future<void> _registrarSerieAlVuelo(int ejIndex, int setNum) async {
     if (_rutinaActiva == null) return;
     String key = "${ejIndex}_$setNum";
@@ -177,7 +202,6 @@ class _rutinas_screenState extends State<rutinas_screen> {
 
     final faseActualHormonal = _faseActualHormonal;
 
-    // 💡 Deducimos el músculo analizando el texto del nombre del ejercicio de forma local
     String musculo = 'quads'; // Valor base por defecto
     String nombreLower = ej.nombreEjercicio.toLowerCase();
 
@@ -231,6 +255,9 @@ class _rutinas_screenState extends State<rutinas_screen> {
     }
   }
 
+  /// Finaliza el flujo de la sesión activa en el servidor remoto.
+  ///
+  /// Dispara un overlay de carga bloqueante y procesa la respuesta para proyectar un modal con analíticas insights.
   Future<void> _finalizarRutinaCompleta() async {
     if (_rutinaActiva == null) return;
 
@@ -258,7 +285,10 @@ class _rutinas_screenState extends State<rutinas_screen> {
     });
   }
 
-  void _mostrarModalFeedbackHormonal(ResumenSesion resumen) {
+  /// Despliega la ventana emergente de insight tras procesar los datos de [resumen].
+  ///
+  /// Muestra variaciones de rendimiento porcentual agregando un color reactivo dinámico.
+  void _mostrarModalFeedbackHormonal(resumen_sesion_model resumen) {
     Color colorMetrica = resumen.cambioFuerzaPromedio >= 0 ? Colors.green.shade700 : Colors.deepOrange.shade700;
     IconData iconoMetrica = resumen.cambioFuerzaPromedio >= 0 ? Icons.trending_up : Icons.trending_down;
 
@@ -346,7 +376,7 @@ class _rutinas_screenState extends State<rutinas_screen> {
     );
   }
 
-  // VISTA A: LISTADO DE PLANTILLAS FIJAS DISPONIBLES
+  /// Construye la vista A: El catálogo estructurado de plantillas disponibles.
   Widget _buildListadoPlantillas() {
     if (_cargandoPlantillas) {
       return const Center(child: CircularProgressIndicator(color: Color(0xFF4A148C)));
@@ -437,7 +467,7 @@ class _rutinas_screenState extends State<rutinas_screen> {
     );
   }
 
-  // VISTA B: INTERFAZ DINÁMICA DE ENTRENAMIENTO CON CHECKBOXES POR SET
+  /// Construye la vista B: Panel de control del tracker dinámico con celdas de entrada numéricas.
   Widget _buildPantallaEntrenamientoActivo() {
     return Column(
       children: [
@@ -578,6 +608,7 @@ class _rutinas_screenState extends State<rutinas_screen> {
     );
   }
 
+  /// Helper estético que diseña el contenedor minimalista de cada celda editable de la cuadrícula.
   InputDecoration _buildSetInputDecoration() {
     return InputDecoration(
       isDense: true,

@@ -3,9 +3,12 @@ import '../models/usuario_model.dart';
 import '../services/auth_service.dart';
 import 'login_screen.dart';
 
+/// Interfaz gráfica para el registro de nuevas usuarias en la plataforma.
+///
+/// Gestiona la recolección de credenciales tradicionales e información del perfil
+/// ginecológico básico necesario para calibrar el algoritmo bio-deportivo de CycleFit.
 class registro_screen extends StatefulWidget {
-  //constuctor. identificar el widget dentro del motor gráfico y
-  // hacer que tu aplicación sea mucho más rápida consumiendo menos memoria RAM.
+  /// Constructor básico de la pantalla de registro.
   const registro_screen({Key? key}) : super(key: key);
 
   @override
@@ -13,20 +16,22 @@ class registro_screen extends StatefulWidget {
 }
 
 class _registro_screenState extends State<registro_screen> {
-  //La "llave maestra" para identificar y validar este formulario único
+  //// Clave global de validación unívoca del widget [Form].
   final _formKey = GlobalKey<FormState>();
 
-  //Controladores para capturar el texto que escribe la usuaria
+  // Controladores de texto para capturar los inputs de la usuaria.
   final _nombreController = TextEditingController();
   final _apellidosController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _duracionCicloController = TextEditingController();
 
-  // Variable para guardar la fecha seleccionada (por defecto hoy)
+  /// Almacena el timestamp del día de inicio de la última menstruación reportada.
   DateTime _fechaUltimoPeriodo = DateTime.now();
 
-  // Función para abrir el calendario nativo del móvil
+  /// Despliega el gestor nativo de fechas (`DatePicker`) del sistema operativo móvil.
+  ///
+  /// Bloquea la selección de fechas futuras restringiendo el `lastDate` al día actual.
   Future<void> _seleccionarFecha(BuildContext context) async {
     final DateTime? seleccionado = await showDatePicker(
       context: context,
@@ -40,7 +45,7 @@ class _registro_screenState extends State<registro_screen> {
       });
     }
   }
-//Liberar los controladores cuando se cierre la pantalla (Evita fugas de memoria)
+// Liberación estricta de controladores de memoria para mitigar fugas (Memory Leaks).
   @override
   void dispose() {
     _nombreController.dispose();
@@ -51,7 +56,9 @@ class _registro_screenState extends State<registro_screen> {
     super.dispose();
   }
 
-  //Decoración del fondo y las tarjetas
+  /// Genera un diseño unificado y corporativo para los inputs del formulario.
+  ///
+  /// Recibe una [etiqueta] descriptiva y un [icono] identificativo como parámetros de estilo.
   InputDecoration _estiloInput(String etiqueta, IconData icono) {
     return InputDecoration(
       labelText: etiqueta,
@@ -107,6 +114,7 @@ class _registro_screenState extends State<registro_screen> {
           child: SingleChildScrollView(
             child: Column(
               children: [
+
                 // === TARJETA BLANCA DEL FORMULARIO ===
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -129,7 +137,7 @@ class _registro_screenState extends State<registro_screen> {
                       ),
                       const SizedBox(height: 24),
 
-                      // CAMPO 1: NOMBRE
+                      // NOMBRE
                       TextFormField(
                         controller: _nombreController,
                         decoration: _estiloInput('Nombre', Icons.person_outline),
@@ -142,7 +150,7 @@ class _registro_screenState extends State<registro_screen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // CAMPO 2: APELLIDOS
+                      // APELLIDOS
                       TextFormField(
                         controller: _apellidosController,
                         decoration: _estiloInput('Apellidos', Icons.person_outline),
@@ -155,7 +163,7 @@ class _registro_screenState extends State<registro_screen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // CAMPO 3: EMAIL
+                      // EMAIL
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -169,7 +177,7 @@ class _registro_screenState extends State<registro_screen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // CAMPO 4: CONTRASEÑA
+                      // CONTRASEÑA
                       TextFormField(
                         controller: _passwordController,
                         obscureText: true,
@@ -183,7 +191,7 @@ class _registro_screenState extends State<registro_screen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // CAMPO 5: DURACIÓN DEL CICLO
+                      // DURACIÓN DEL CICLO
                       TextFormField(
                         controller: _duracionCicloController,
                         keyboardType: TextInputType.number,
@@ -229,7 +237,7 @@ class _registro_screenState extends State<registro_screen> {
                       ),
                       const SizedBox(height: 30),
 
-                      // BOTÓN DE ENVÍO CON DEGRADADO
+                      // BOTÓN DE ENVÍO
                       Container(
                         width: double.infinity,
                         height: 52,
@@ -285,8 +293,7 @@ class _registro_screenState extends State<registro_screen> {
                                         TextButton(
                                           child: const Text("Continuar"),
                                           onPressed: () {
-                                            Navigator.of(context).pop(); // 1. Cerramos el diálogo de alerta
-                                            // 2. REDIRECCIÓN INCONDICIONAL AL LOGIN:
+                                            Navigator.of(context).pop();
                                             // Reemplazamos la pantalla actual (registro) por la de Login.
                                             // Así nos aseguramos de que aterrice en el Login sí o sí.
                                             Navigator.of(context).pushReplacement(
@@ -325,7 +332,7 @@ class _registro_screenState extends State<registro_screen> {
                   ),
                 ),
 
-                // === LÍNEA AGREGADA: ACCESO AL LOGIN DESDE EL PIE DE PÁGINA ===
+                // === ACCESO AL LOGIN DESDE EL PIE DE PÁGINA ===
                 const SizedBox(height: 24),
                 TextButton(
                   onPressed: () {
